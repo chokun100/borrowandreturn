@@ -1,0 +1,7 @@
+[{
+    "navbar": {
+        "Menu":["Home", "Items", "Borrow History", "Profile"],
+        "Theme":"system",
+        "style":"dark"
+    }
+}]
