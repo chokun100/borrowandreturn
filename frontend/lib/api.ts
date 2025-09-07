@@ -115,6 +115,21 @@ class ApiClient {
       body: JSON.stringify(returnData),
     });
   }
+
+  // Delete user
+  async deleteUser(id: number) {
+    return this.request<{ message: string }>(`${apiConfig.endpoints.users}/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Update user
+  async updateUser(id: number, userData: any) {
+    return this.request<any>(`${apiConfig.endpoints.users}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    });
+  }
 }
 
 export const apiClient = new ApiClient();

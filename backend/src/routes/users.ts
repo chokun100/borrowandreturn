@@ -155,6 +155,17 @@ app.put('/:id', async (c) => {
     const body = await c.req.json()
     const validatedData = updateUserSchema.parse(body)
 
+    // Check if email is being changed and if it already exists
+    if (validatedData.email) {
+      const existingUser = await prisma.user.findUnique({
+        where: { email: validatedData.email }
+      })
+      
+      if (existingUser && existingUser.id !== id) {
+        return c.json({ error: 'Email already exists' }, 409)
+      }
+    }
+
     const user = await prisma.user.update({
       where: { id },
       data: validatedData,

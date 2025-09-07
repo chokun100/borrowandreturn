@@ -1,34 +1,111 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
+import { useToast } from "@heroui/toast";
 import { User, Search, Plus, Edit, Trash2 } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
+import { apiClient } from "@/lib/api";
+
+interface UserData {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  createdAt: string;
+}
 
 export default function ManageUsers() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [users, setUsers] = useState<UserData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "USER",
+  });
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // Mock user data
-  const users = [
-    { id: 1, name: "สมชาย ใจดี", email: "somchai@example.com", role: "user", status: "active", joinDate: "2024-01-15" },
-    { id: 2, name: "สุนิสา เก่งเลข", email: "sunisaa@example.com", role: "user", status: "active", joinDate: "2024-02-20" },
-    { id: 3, name: "ประพันธ์ สร้างสรรค์", email: "prapan@example.com", role: "user", status: "inactive", joinDate: "2024-03-10" },
-    { id: 4, name: "ณัฐพล เทคโนโลยี", email: "nattapon@example.com", role: "admin", status: "active", joinDate: "2024-01-05" },
-    { id: 5, name: "จิราภรณ์ ใจกว้าง", email: "jiraporn@example.com", role: "user", status: "active", joinDate: "2024-04-18" }
-  ];
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiClient.getUsers();
+      if (response.data && !response.error) {
+        setUsers(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      alert("เกิดข้อผิดพลาด: ไม่สามารถโหลดข้อมูลผู้ใช้ได้");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredUsers = users.filter(user =>
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleCreateUser = async () => {
+    if (!newUser.name || !newUser.email || !newUser.password) {
+      alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+      return;
+    }
+
+    try {
+      const response = await apiClient.createUser(newUser);
+      
+      if (response.error) {
+        throw new Error(response.error);
+      }
+
+      alert(`สร้างผู้ใช้ "${newUser.name}" สำเร็จ`);
+      setIsCreateModalOpen(false);
+      setNewUser({ name: "", email: "", password: "", role: "USER" });
+      
+      // Refresh user list
+      fetchUsers();
+    } catch (error: any) {
+      console.error('Error creating user:', error);
+      alert(`สร้างผู้ใช้ไม่สำเร็จ: ${error.message || "ไม่สามารถสร้างผู้ใช้ได้"}`);
+    }
+  };
+
+  const handleDeleteUser = async (userId: number, userName: string) => {
+    if (!confirm(`คุณแน่ใจว่าต้องการลบผู้ใช้ "${userName}" ใช่หรือไม่? การกระทำนี้ไม่สามารถยกเลิกได้`)) {
+      return;
+    }
+
+    try {
+      const response = await apiClient.deleteUser(userId);
+      
+      if (response.error) {
+        throw new Error(response.error);
+      }
+
+      alert(`ลบผู้ใช้สำเร็จ: ผู้ใช้ "${userName}" ถูกลบออกจากระบบแล้ว`);
+
+      // Refresh user list
+      fetchUsers();
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      alert(`ลบผู้ใช้ไม่สำเร็จ: ${error.message || "ไม่สามารถลบผู้ใช้ได้"}`);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -62,7 +139,11 @@ export default function ManageUsers() {
                       startContent={<Search className="w-4 h-4 text-gray-400" />}
                     />
                   </div>
-                  <Button color="primary" startContent={<Plus className="w-4 h-4" />}>
+                  <Button
+                    color="primary"
+                    startContent={<Plus className="w-4 h-4" />}
+                    onClick={() => setIsCreateModalOpen(true)}
+                  >
                     เพิ่มผู้ใช้
                   </Button>
                 </div>
@@ -117,13 +198,21 @@ export default function ManageUsers() {
                               {user.status === 'active' ? 'ใช้งาน' : 'ไม่ใช้งาน'}
                             </span>
                           </td>
-                          <td className="py-3 px-4">{user.joinDate}</td>
+                          <td className="py-3 px-4">
+                            {new Date(user.createdAt).toLocaleDateString('th-TH')}
+                          </td>
                           <td className="py-3 px-4">
                             <div className="flex space-x-2">
                               <Button isIconOnly size="sm" variant="light">
                                 <Edit className="w-4 h-4" />
                               </Button>
-                              <Button isIconOnly size="sm" variant="light" color="danger">
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                color="danger"
+                                onClick={() => handleDeleteUser(user.id, user.name)}
+                              >
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </div>
@@ -138,6 +227,66 @@ export default function ManageUsers() {
           </div>
         </main>
       </div>
+
+      {/* Create User Modal */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">เพิ่มผู้ใช้ใหม่</h3>
+              <button
+                onClick={() => setIsCreateModalOpen(false)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <Input
+                label="ชื่อผู้ใช้"
+                placeholder="กรอกชื่อผู้ใช้"
+                value={newUser.name}
+                onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+              />
+              <Input
+                label="อีเมล"
+                placeholder="กรอกอีเมล"
+                type="email"
+                value={newUser.email}
+                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+              />
+              <Input
+                label="รหัสผ่าน"
+                placeholder="กรอกรหัสผ่าน"
+                type="password"
+                value={newUser.password}
+                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+              />
+              <div>
+                <label className="block text-sm font-medium mb-2">บทบาท</label>
+                <select
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                  value={newUser.role}
+                  onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                >
+                  <option value="USER">ผู้ใช้ทั่วไป</option>
+                  <option value="ADMIN">ผู้ดูแลระบบ</option>
+                </select>
+              </div>
+            </div>
+            
+            <div className="flex justify-end space-x-3 mt-6">
+              <Button variant="light" onClick={() => setIsCreateModalOpen(false)}>
+                ยกเลิก
+              </Button>
+              <Button color="primary" onClick={handleCreateUser}>
+                สร้างผู้ใช้
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
