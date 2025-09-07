@@ -7,7 +7,10 @@ import prisma from './prisma'
 const app = new Hono()
 
 // JWT secret - ใน production ควรใช้ environment variable
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production'
+const JWT_SECRET = process.env.JWT_SECRET
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required')
+}
 
 // Validation schemas
 const loginSchema = z.object({
@@ -166,5 +169,13 @@ export const adminMiddleware = async (c: any, next: any) => {
 
   await next()
 }
+
+app.get('/greet', (c) => {
+  const name = c.req.query('name') || 'World'
+  return c.json({
+    message: `Hello, ${name}!`,
+    timestamp: new Date().toISOString()
+  })
+})
 
 export default app

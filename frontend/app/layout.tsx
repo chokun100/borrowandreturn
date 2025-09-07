@@ -4,6 +4,7 @@ import clsx from "clsx";
 
 import { siteConfig } from "@/config/site";
 import { fontSans } from "@/config/fonts";
+import ClientLayout from "./ClientLayout";
 
 export const metadata: Metadata = {
   title: {
@@ -38,7 +39,9 @@ export default function RootLayout({
         )}
       >
         <main className="min-h-screen">
-          {children}
+          <ClientLayout>
+            {children}
+          </ClientLayout>
         </main>
       </body>
     </html>

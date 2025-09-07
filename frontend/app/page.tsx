@@ -4,11 +4,17 @@ import { useState, useEffect } from "react";
 import { Input } from "@heroui/input";
 import { Button } from "@heroui/button";
 import { Eye, EyeOff } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiClient } from "@/lib/api";
 
 export default function Login() {
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const { login } = useAuth();
 
   useEffect(() => {
     setIsMounted(true);
@@ -18,14 +24,39 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     setIsLoading(true);
-    // Handle login logic here
-    setTimeout(() => {
+    
+    try {
+      const success = await login(email, password);
+      
+      if (success) {
+        // Redirect to admin dashboard after successful login
+        window.location.href = '/admin/dashboard';
+      } else {
+        setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      }
+    } catch (error) {
+      setError("เกิดข้อผิดพลาดในการเข้าสู่ระบบ");
+      console.error('Login error:', error);
+    } finally {
       setIsLoading(false);
-      // Redirect to admin dashboard after login
-      window.location.href = '/admin/dashboard';
-    }, 2000);
+    }
   };
+
+  // Test API connection on component mount
+  useEffect(() => {
+    const testApiConnection = async () => {
+      try {
+        const response = await apiClient.greet();
+        console.log('API Connection Test:', response);
+      } catch (error) {
+        console.error('API Connection Failed:', error);
+      }
+    };
+    
+    testApiConnection();
+  }, []);
 
   return (
     <div className="min-h-screen overflow-hidden relative">
@@ -74,11 +105,13 @@ export default function Login() {
               
               <form onSubmit={handleSubmit} className="space-y-6">
                 <Input
-                  type="text"
-                  label="ชื่อผู้ใช้"
-                  placeholder="กรอกชื่อผู้ใช้"
+                  type="email"
+                  label="อีเมล"
+                  placeholder="กรอกอีเมล"
                   isRequired
                   variant="bordered"
+                  value={email}
+                  onValueChange={setEmail}
                   classNames={{
                     input: "bg-white/60 backdrop-blur-sm text-gray-800",
                     inputWrapper: "bg-white/40 backdrop-blur-sm border-white/50 hover:bg-white/50",
@@ -92,6 +125,8 @@ export default function Login() {
                   isRequired
                   variant="bordered"
                   type={isVisible ? "text" : "password"}
+                  value={password}
+                  onValueChange={setPassword}
                   classNames={{
                     input: "bg-white/60 backdrop-blur-sm text-gray-800",
                     inputWrapper: "bg-white/40 backdrop-blur-sm border-white/50 hover:bg-white/50",
@@ -111,6 +146,12 @@ export default function Login() {
                     </button>
                   }
                 />
+                
+                {error && (
+                  <div className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-lg">
+                    {error}
+                  </div>
+                )}
                 
                 <Button
                   type="submit"
