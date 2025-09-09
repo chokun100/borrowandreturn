@@ -36,7 +36,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     { id: 2, label: "จัดการผู้ใช้", icon: Users, href: "/admin/manageUsers" },
     { id: 3, label: "จัดการหนังสือ", icon: BookOpen, href: "/admin/books" },
     { id: 4, label: "การยืมหนังสือ", icon: Clock, href: "/admin/borrows" },
-    { id: 5, label: "การคืนหนังสือ", icon: CheckCircle, href: "/admin/returns" },
+    { id: 5, label: "ประวัติการยืมคืน", icon: CheckCircle, href: "/admin/returns" },
     { id: 6, label: "ตั้งค่า", icon: Settings, href: "/admin/settings" },
   ];
 

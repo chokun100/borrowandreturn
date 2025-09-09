@@ -10,7 +10,7 @@ export const siteConfig = {
 
 // API Configuration
 export const apiConfig = {
-  baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3012',
+  baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3014',
   endpoints: {
     auth: {
       login: '/api/auth/login',
