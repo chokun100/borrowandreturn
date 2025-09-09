@@ -32,7 +32,7 @@ app.post('/login', async (c) => {
     const validatedData = loginSchema.parse(body)
 
     // Find user by email
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { email: validatedData.email }
     })
 
@@ -83,7 +83,7 @@ app.post('/register', async (c) => {
     const validatedData = registerSchema.parse(body)
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.users.findUnique({
       where: { email: validatedData.email }
     })
 
@@ -95,12 +95,13 @@ app.post('/register', async (c) => {
     const hashedPassword = await bcrypt.hash(validatedData.password, 12)
 
     // Create new user
-    const user = await prisma.user.create({
+    const user = await prisma.users.create({
       data: {
         email: validatedData.email,
         password: hashedPassword,
         name: validatedData.name,
         role: validatedData.role,
+        updatedAt: new Date()
       },
       select: {
         id: true,

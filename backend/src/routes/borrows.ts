@@ -35,17 +35,17 @@ app.get('/', async (c) => {
       where.bookId = parseInt(bookId)
     }
 
-    const borrows = await prisma.borrow.findMany({
+    const borrows = await prisma.borrows.findMany({
       where,
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
             author: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -72,10 +72,10 @@ app.get('/:id', async (c) => {
   }
 
   try {
-    const borrow = await prisma.borrow.findUnique({
+    const borrow = await prisma.borrows.findUnique({
       where: { id },
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
@@ -84,7 +84,7 @@ app.get('/:id', async (c) => {
             category: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -92,7 +92,7 @@ app.get('/:id', async (c) => {
             role: true,
           }
         },
-        return: true
+        returns: true
       }
     })
 
@@ -114,7 +114,7 @@ app.post('/', async (c) => {
     const validatedData = createBorrowSchema.parse(body)
 
     // Check if book is available
-    const book = await prisma.book.findUnique({
+    const book = await prisma.books.findUnique({
       where: { id: validatedData.bookId }
     })
 
@@ -127,7 +127,7 @@ app.post('/', async (c) => {
     }
 
     // Check if user exists
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id: validatedData.userId }
     })
 
@@ -137,21 +137,22 @@ app.post('/', async (c) => {
 
     // Create borrow record and update book availability
     const borrow = await prisma.$transaction(async (tx) => {
-      const newBorrow = await tx.borrow.create({
+      const newBorrow = await tx.borrows.create({
         data: {
           bookId: validatedData.bookId,
           userId: validatedData.userId,
           dueDate: new Date(validatedData.dueDate),
+          updatedAt: new Date()
         },
         include: {
-          book: {
+          books: {
             select: {
               id: true,
               title: true,
               author: true,
             }
           },
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
@@ -162,7 +163,7 @@ app.post('/', async (c) => {
       })
 
       // Update book availability
-      await tx.book.update({
+      await tx.books.update({
         where: { id: validatedData.bookId },
         data: {
           available: { decrement: 1 }
@@ -194,20 +195,20 @@ app.put('/:id', async (c) => {
     const body = await c.req.json()
     const validatedData = updateBorrowSchema.parse(body)
 
-    const borrow = await prisma.borrow.update({
+    const borrow = await prisma.borrows.update({
       where: { id },
       data: validatedData.returnDate 
         ? { ...validatedData, returnDate: new Date(validatedData.returnDate) }
         : validatedData,
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
             author: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -236,27 +237,27 @@ app.delete('/:id', async (c) => {
   }
 
   try {
-    const borrow = await prisma.borrow.findUnique({
+    const borrow = await prisma.borrows.findUnique({
       where: { id },
-      include: { return: true }
+      include: { returns: true }
     })
 
     if (!borrow) {
       return c.json({ error: 'Borrow record not found' }, 404)
     }
 
-    if (borrow.return) {
+    if (borrow.returns) {
       return c.json({ error: 'Cannot delete borrow record with associated return' }, 400)
     }
 
     await prisma.$transaction(async (tx) => {
-      await tx.borrow.delete({
+      await tx.borrows.delete({
         where: { id }
       })
 
       // Restore book availability if not returned
       if (borrow.status === 'BORROWED') {
-        await tx.book.update({
+        await tx.books.update({
           where: { id: borrow.bookId },
           data: {
             available: { increment: 1 }

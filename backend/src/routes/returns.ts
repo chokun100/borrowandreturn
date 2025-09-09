@@ -32,24 +32,24 @@ app.get('/', async (c) => {
       where.bookId = parseInt(bookId)
     }
 
-    const returns = await prisma.return.findMany({
+    const returns = await prisma.returns.findMany({
       where,
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
             author: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
             email: true,
           }
         },
-        borrow: {
+        borrows: {
           select: {
             borrowDate: true,
             dueDate: true,
@@ -76,10 +76,10 @@ app.get('/:id', async (c) => {
   }
 
   try {
-    const returnRecord = await prisma.return.findUnique({
+    const returnRecord = await prisma.returns.findUnique({
       where: { id },
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
@@ -88,7 +88,7 @@ app.get('/:id', async (c) => {
             category: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
@@ -96,9 +96,9 @@ app.get('/:id', async (c) => {
             role: true,
           }
         },
-        borrow: {
+        borrows: {
           include: {
-            user: {
+            users: {
               select: {
                 id: true,
                 name: true,
@@ -128,16 +128,16 @@ app.post('/', async (c) => {
     const validatedData = createReturnSchema.parse(body)
 
     // Check if borrow record exists and is not already returned
-    const borrow = await prisma.borrow.findUnique({
+    const borrow = await prisma.borrows.findUnique({
       where: { id: validatedData.borrowId },
-      include: { return: true }
+      include: { returns: true }
     })
 
     if (!borrow) {
       return c.json({ error: 'Borrow record not found' }, 404)
     }
 
-    if (borrow.return) {
+    if (borrow.returns) {
       return c.json({ error: 'Book has already been returned' }, 400)
     }
 
@@ -148,30 +148,31 @@ app.post('/', async (c) => {
     // Create return record and update related records
     const returnRecord = await prisma.$transaction(async (tx) => {
       // Create return record
-      const newReturn = await tx.return.create({
+      const newReturn = await tx.returns.create({
         data: {
           borrowId: validatedData.borrowId,
           userId: borrow.userId,
           bookId: borrow.bookId,
           condition: validatedData.condition,
           fineAmount: validatedData.fineAmount,
+          updatedAt: new Date()
         },
         include: {
-          book: {
+          books: {
             select: {
               id: true,
               title: true,
               author: true,
             }
           },
-          user: {
+          users: {
             select: {
               id: true,
               name: true,
               email: true,
             }
           },
-          borrow: {
+          borrows: {
             select: {
               borrowDate: true,
               dueDate: true,
@@ -181,7 +182,7 @@ app.post('/', async (c) => {
       })
 
       // Update borrow record status
-      await tx.borrow.update({
+      await tx.borrows.update({
         where: { id: validatedData.borrowId },
         data: {
           status: 'RETURNED',
@@ -190,7 +191,7 @@ app.post('/', async (c) => {
       })
 
       // Update book availability
-      await tx.book.update({
+      await tx.books.update({
         where: { id: borrow.bookId },
         data: {
           available: { increment: 1 }
@@ -222,25 +223,25 @@ app.put('/:id', async (c) => {
     const body = await c.req.json()
     const validatedData = updateReturnSchema.parse(body)
 
-    const returnRecord = await prisma.return.update({
+    const returnRecord = await prisma.returns.update({
       where: { id },
       data: validatedData,
       include: {
-        book: {
+        books: {
           select: {
             id: true,
             title: true,
             author: true,
           }
         },
-        user: {
+        users: {
           select: {
             id: true,
             name: true,
             email: true,
           }
         },
-        borrow: {
+        borrows: {
           select: {
             borrowDate: true,
             dueDate: true,
@@ -269,9 +270,9 @@ app.delete('/:id', async (c) => {
   }
 
   try {
-    const returnRecord = await prisma.return.findUnique({
+    const returnRecord = await prisma.returns.findUnique({
       where: { id },
-      include: { borrow: true }
+      include: { borrows: true }
     })
 
     if (!returnRecord) {
@@ -280,12 +281,12 @@ app.delete('/:id', async (c) => {
 
     await prisma.$transaction(async (tx) => {
       // Delete return record
-      await tx.return.delete({
+      await tx.returns.delete({
         where: { id }
       })
 
       // Update borrow record status back to BORROWED
-      await tx.borrow.update({
+      await tx.borrows.update({
         where: { id: returnRecord.borrowId },
         data: {
           status: 'BORROWED',
@@ -294,7 +295,7 @@ app.delete('/:id', async (c) => {
       })
 
       // Update book availability (decrement since we're undoing the return)
-      await tx.book.update({
+      await tx.books.update({
         where: { id: returnRecord.bookId },
         data: {
           available: { decrement: 1 }

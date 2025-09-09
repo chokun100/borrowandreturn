@@ -23,7 +23,7 @@ app.route('/api/returns', returns)
 // Health check and example routes
 app.get('/', async (c) => {
   // ตัวอย่างการใช้งาน Prisma client
-  const users = await prisma.user.findMany()
+  const users = await prisma.users.findMany()
   return c.json({ message: hello, users })
 })
 

@@ -33,10 +33,10 @@ app.get('/', async (c) => {
     }
     
     if (available === 'true') {
-      where.availableCopies = { gt: 0 }
+      where.available = { gt: 0 }
     }
 
-    const books = await prisma.book.findMany({
+    const books = await prisma.books.findMany({
       where,
       select: {
         id: true,
@@ -70,7 +70,7 @@ app.get('/:id', async (c) => {
   }
 
   try {
-    const book = await prisma.book.findUnique({
+    const book = await prisma.books.findUnique({
       where: { id },
       select: {
         id: true,
@@ -86,7 +86,7 @@ app.get('/:id', async (c) => {
         updatedAt: true,
         borrows: {
           include: {
-            user: {
+            users: {
               select: {
                 id: true,
                 name: true,
@@ -97,7 +97,7 @@ app.get('/:id', async (c) => {
         },
         returns: {
           include: {
-            user: {
+            users: {
               select: {
                 id: true,
                 name: true,
@@ -126,10 +126,11 @@ app.post('/', async (c) => {
     const body = await c.req.json()
     const validatedData = createBookSchema.parse(body)
 
-    const book = await prisma.book.create({
+    const book = await prisma.books.create({
       data: {
         ...validatedData,
-        available: validatedData.available || validatedData.totalCopies
+        available: validatedData.available || validatedData.totalCopies,
+        updatedAt: new Date()
       },
       select: {
         id: true,
@@ -167,7 +168,7 @@ app.put('/:id', async (c) => {
     const body = await c.req.json()
     const validatedData = updateBookSchema.parse(body)
 
-    const book = await prisma.book.update({
+    const book = await prisma.books.update({
       where: { id },
       data: validatedData,
       select: {
@@ -203,7 +204,7 @@ app.delete('/:id', async (c) => {
   }
 
   try {
-    await prisma.book.delete({
+    await prisma.books.delete({
       where: { id }
     })
 

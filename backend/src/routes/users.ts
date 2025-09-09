@@ -22,7 +22,7 @@ const updateUserSchema = createUserSchema.partial()
 // Get all users
 app.get('/', async (c) => {
   try {
-    const users = await prisma.user.findMany({
+    const users = await prisma.users.findMany({
       select: {
         id: true,
         email: true,
@@ -50,7 +50,7 @@ app.get('/:id', async (c) => {
   }
 
   try {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id },
       select: {
         id: true,
@@ -62,7 +62,7 @@ app.get('/:id', async (c) => {
         updatedAt: true,
         borrows: {
           include: {
-            book: {
+            books: {
               select: {
                 id: true,
                 title: true,
@@ -73,14 +73,14 @@ app.get('/:id', async (c) => {
         },
         returns: {
           include: {
-            book: {
+            books: {
               select: {
                 id: true,
                 title: true,
                 author: true
               }
             },
-            borrow: {
+            borrows: {
               select: {
                 borrowDate: true,
                 dueDate: true
@@ -109,7 +109,7 @@ app.post('/', async (c) => {
     const validatedData = createUserSchema.parse(body)
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.users.findUnique({
       where: { email: validatedData.email }
     })
 
@@ -117,11 +117,12 @@ app.post('/', async (c) => {
       return c.json({ error: 'User already exists' }, 409)
     }
 
-    const user = await prisma.user.create({
+    const user = await prisma.users.create({
       data: {
         ...validatedData,
         // In a real app, you should hash the password
-        password: validatedData.password, 
+        password: validatedData.password,
+        updatedAt: new Date()
       },
       select: {
         id: true,
@@ -157,7 +158,7 @@ app.put('/:id', async (c) => {
 
     // Check if email is being changed and if it already exists
     if (validatedData.email) {
-      const existingUser = await prisma.user.findUnique({
+      const existingUser = await prisma.users.findUnique({
         where: { email: validatedData.email }
       })
       
@@ -166,7 +167,7 @@ app.put('/:id', async (c) => {
       }
     }
 
-    const user = await prisma.user.update({
+    const user = await prisma.users.update({
       where: { id },
       data: validatedData,
       select: {
@@ -198,7 +199,7 @@ app.delete('/:id', async (c) => {
   }
 
   try {
-    await prisma.user.delete({
+    await prisma.users.delete({
       where: { id }
     })
 
