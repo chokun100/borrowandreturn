@@ -19,12 +19,22 @@ interface BorrowRecord {
   dueDate: string;
   returnDate: string | null;
   status: string;
-  book: {
+  book?: {
     id: number;
     title: string;
     author: string;
   };
-  user: {
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  books?: {
+    id: number;
+    title: string;
+    author: string;
+  };
+  users?: {
     id: number;
     name: string;
     email: string;
@@ -253,14 +263,14 @@ export default function NewReturnPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">ผู้ยืม</label>
                     <div className="flex items-center space-x-2">
                       <User className="w-4 h-4 text-gray-400" />
-                      <span>{borrowRecord.user.name} ({borrowRecord.user.email})</span>
+                      <span>{(borrowRecord.user || borrowRecord.users)?.name} ({(borrowRecord.user || borrowRecord.users)?.email})</span>
                     </div>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">หนังสือ</label>
                     <div className="flex items-center space-x-2">
                       <Book className="w-4 h-4 text-gray-400" />
-                      <span>{borrowRecord.book.title} - {borrowRecord.book.author}</span>
+                      <span>{(borrowRecord.book || borrowRecord.books)?.title} - {(borrowRecord.book || borrowRecord.books)?.author}</span>
                     </div>
                   </div>
                   <div>

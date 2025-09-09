@@ -20,17 +20,27 @@ interface ReturnRecord {
   condition: string;
   fineAmount: number;
   status: string;
-  book: {
+  book?: {
     id: number;
     title: string;
     author: string;
   };
-  user: {
+  user?: {
     id: number;
     name: string;
     email: string;
   };
-  borrow: {
+  books?: {
+    id: number;
+    title: string;
+    author: string;
+  };
+  users?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  borrow?: {
     borrowDate: string;
     dueDate: string;
     returnDate: string | null;
@@ -142,10 +152,13 @@ export default function ReturnManagement() {
     }
   };
 
-  const filteredReturns = returns.filter(returnItem =>
-    returnItem.user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    returnItem.book.title.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredReturns = returns.filter(returnItem => {
+    const userName = returnItem.user?.name || returnItem.users?.name || '';
+    const bookTitle = returnItem.book?.title || returnItem.books?.title || '';
+    
+    return userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           bookTitle.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -277,8 +290,8 @@ export default function ReturnManagement() {
                                   <User className="w-4 h-4 text-blue-600" />
                                 </div>
                                 <div>
-                                  <p className="font-medium">{returnItem.user.name}</p>
-                                  <p className="text-xs text-gray-500">{returnItem.user.email}</p>
+                                  <p className="font-medium">{(returnItem.user || returnItem.users)?.name}</p>
+                                  <p className="text-xs text-gray-500">{(returnItem.user || returnItem.users)?.email}</p>
                                 </div>
                               </div>
                             </td>
@@ -288,15 +301,15 @@ export default function ReturnManagement() {
                                   <Book className="w-4 h-4 text-green-600" />
                                 </div>
                                 <div>
-                                  <span className="font-medium">{returnItem.book.title}</span>
-                                  <p className="text-xs text-gray-500">โดย {returnItem.book.author}</p>
+                                  <span className="font-medium">{(returnItem.book || returnItem.books)?.title}</span>
+                                  <p className="text-xs text-gray-500">โดย {(returnItem.book || returnItem.books)?.author}</p>
                                 </div>
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center space-x-2">
                                 <Calendar className="w-4 h-4 text-gray-400" />
-                                <span>{formatDate(returnItem.borrow.borrowDate)}</span>
+                                <span>{formatDate(returnItem.borrow?.borrowDate || '')}</span>
                               </div>
                             </td>
                             <td className="py-3 px-4">

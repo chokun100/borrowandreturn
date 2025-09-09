@@ -19,12 +19,22 @@ interface BorrowRecord {
   dueDate: string;
   returnDate: string | null;
   status: string;
-  book: {
+  books?: {
     id: number;
     title: string;
     author: string;
   };
-  user: {
+  users?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  book?: {
+    id: number;
+    title: string;
+    author: string;
+  };
+  user?: {
     id: number;
     name: string;
     email: string;
@@ -90,10 +100,13 @@ export default function BorrowManagement() {
     return new Date(dueDate) < new Date();
   };
 
-  const filteredBorrows = borrows.filter(borrow =>
-    borrow.user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    borrow.book.title.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredBorrows = borrows.filter(borrow => {
+    const userName = borrow.user?.name || borrow.users?.name || '';
+    const bookTitle = borrow.book?.title || borrow.books?.title || '';
+    
+    return userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           bookTitle.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -240,8 +253,8 @@ export default function BorrowManagement() {
                                     <User className="w-4 h-4 text-blue-600" />
                                   </div>
                                   <div>
-                                    <p className="font-medium">{borrow.user.name}</p>
-                                    <p className="text-xs text-gray-500">{borrow.user.email}</p>
+                                    <p className="font-medium">{(borrow.user || borrow.users)?.name}</p>
+                                    <p className="text-xs text-gray-500">{(borrow.user || borrow.users)?.email}</p>
                                   </div>
                                 </div>
                               </td>
@@ -251,8 +264,8 @@ export default function BorrowManagement() {
                                     <Book className="w-4 h-4 text-green-600" />
                                   </div>
                                   <div>
-                                    <span className="font-medium">{borrow.book.title}</span>
-                                    <p className="text-xs text-gray-500">โดย {borrow.book.author}</p>
+                                    <span className="font-medium">{(borrow.book || borrow.books)?.title}</span>
+                                    <p className="text-xs text-gray-500">โดย {(borrow.book || borrow.books)?.author}</p>
                                   </div>
                                 </div>
                               </td>

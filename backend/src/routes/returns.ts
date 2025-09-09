@@ -125,13 +125,17 @@ app.get('/:id', async (c) => {
 app.post('/', async (c) => {
   try {
     const body = await c.req.json()
+    console.log('Create return - Request body:', body)
     const validatedData = createReturnSchema.parse(body)
+    console.log('Create return - Validated data:', validatedData)
 
     // Check if borrow record exists and is not already returned
     const borrow = await prisma.borrows.findUnique({
       where: { id: validatedData.borrowId },
       include: { returns: true }
     })
+
+    console.log('Create return - Borrow record:', borrow)
 
     if (!borrow) {
       return c.json({ error: 'Borrow record not found' }, 404)
@@ -146,67 +150,69 @@ app.post('/', async (c) => {
     }
 
     // Create return record and update related records
-    const returnRecord = await prisma.$transaction(async (tx) => {
-      // Create return record
-      const newReturn = await tx.returns.create({
-        data: {
-          borrowId: validatedData.borrowId,
-          userId: borrow.userId,
-          bookId: borrow.bookId,
-          condition: validatedData.condition,
-          fineAmount: validatedData.fineAmount,
-          updatedAt: new Date()
-        },
-        include: {
-          books: {
-            select: {
-              id: true,
-              title: true,
-              author: true,
+        const returnRecord = await prisma.$transaction(async (tx) => {
+          // Create return record
+          const newReturn = await tx.returns.create({
+            data: {
+              borrowId: validatedData.borrowId,
+              userId: borrow.userId,
+              bookId: borrow.bookId,
+              condition: validatedData.condition,
+              fineAmount: validatedData.fineAmount,
+              status: 'COMPLETED',
+              updatedAt: new Date()
+            },
+            include: {
+              books: {
+                select: {
+                  id: true,
+                  title: true,
+                  author: true,
+                }
+              },
+              users: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                }
+              },
+              borrows: {
+                select: {
+                  borrowDate: true,
+                  dueDate: true,
+                }
+              }
             }
-          },
-          users: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
+          })
+    
+          // Update borrow record status
+          await tx.borrows.update({
+            where: { id: validatedData.borrowId },
+            data: {
+              status: 'RETURNED',
+              returnDate: new Date(),
             }
-          },
-          borrows: {
-            select: {
-              borrowDate: true,
-              dueDate: true,
+          })
+    
+          // Update book availability
+          await tx.books.update({
+            where: { id: borrow.bookId },
+            data: {
+              available: { increment: 1 }
             }
-          }
-        }
-      })
-
-      // Update borrow record status
-      await tx.borrows.update({
-        where: { id: validatedData.borrowId },
-        data: {
-          status: 'RETURNED',
-          returnDate: new Date(),
-        }
-      })
-
-      // Update book availability
-      await tx.books.update({
-        where: { id: borrow.bookId },
-        data: {
-          available: { increment: 1 }
-        }
-      })
-
-      return newReturn
-    })
+          })
+    
+          return newReturn
+        })
 
     return c.json(returnRecord, 201)
   } catch (error: any) {
     if (error instanceof z.ZodError) {
+      console.error('Create return - Validation error:', error.issues)
       return c.json({ error: error.issues }, 400)
     }
-    console.error('Error creating return:', error)
+    console.error('Create return - Error:', error)
     return c.json({ error: 'Failed to create return record' }, 500)
   }
 })
