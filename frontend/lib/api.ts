@@ -18,12 +18,19 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(options.headers as Record<string, string>),
+      };
+
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const url = `${this.baseUrl}${endpoint}`;
       const response = await fetch(url, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers,
-        },
+        headers,
         ...options,
       });
 
@@ -116,6 +123,24 @@ class ApiClient {
     });
   }
 
+  async updateReturn(id: number, returnData: any) {
+    return this.request<any>(`${apiConfig.endpoints.returns}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(returnData),
+    });
+  }
+
+  async getBorrowsById(id: number) {
+    return this.request<any>(`${apiConfig.endpoints.borrows}/${id}`);
+  }
+
+  async updateBorrow(id: number, borrowData: any) {
+    return this.request<any>(`${apiConfig.endpoints.borrows}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(borrowData),
+    });
+  }
+
   // Delete user
   async deleteUser(id: number) {
     return this.request<{ message: string }>(`${apiConfig.endpoints.users}/${id}`, {
@@ -128,6 +153,21 @@ class ApiClient {
     return this.request<any>(`${apiConfig.endpoints.users}/${id}`, {
       method: 'PUT',
       body: JSON.stringify(userData),
+    });
+  }
+
+  // Update book
+  async updateBook(id: number, bookData: any) {
+    return this.request<any>(`${apiConfig.endpoints.books}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(bookData),
+    });
+  }
+
+  // Delete book
+  async deleteBook(id: number) {
+    return this.request<{ message: string }>(`${apiConfig.endpoints.books}/${id}`, {
+      method: 'DELETE',
     });
   }
 }

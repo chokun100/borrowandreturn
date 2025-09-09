@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { Switch } from "@heroui/switch";
+import { Alert } from "@heroui/alert";
 import { Settings, Save, Bell, Shield, Database, UserCog } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
@@ -20,6 +21,8 @@ export default function SettingsPage() {
     lateFee: 20,
     systemTheme: "light"
   });
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
@@ -35,7 +38,8 @@ export default function SettingsPage() {
   const handleSaveSettings = () => {
     // Logic to save settings would go here
     console.log("Saving settings:", settings);
-    alert("บันทึกการตั้งค่าสำเร็จ!");
+    setAlertMessage("บันทึกการตั้งค่าสำเร็จ!");
+    setShowAlert(true);
   };
 
   return (
@@ -193,15 +197,29 @@ export default function SettingsPage() {
 
             {/* Save Button */}
             <div className="flex justify-end">
-              <Button 
-                color="primary" 
-                size="lg" 
+              <Button
+                color="primary"
+                size="lg"
                 startContent={<Save className="w-5 h-5" />}
                 onClick={handleSaveSettings}
               >
                 บันทึกการตั้งค่า
               </Button>
             </div>
+
+            {/* Alert */}
+            {showAlert && (
+              <div className="fixed top-4 right-4 z-50">
+                <Alert
+                  variant="flat"
+                  color="success"
+                  onClose={() => setShowAlert(false)}
+                  className="max-w-md"
+                >
+                  {alertMessage}
+                </Alert>
+              </div>
+            )}
           </div>
         </main>
       </div>

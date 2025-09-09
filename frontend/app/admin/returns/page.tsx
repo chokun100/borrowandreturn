@@ -1,83 +1,213 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { CheckCircle, Search, User, Book, Calendar, Clock, AlertCircle } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
+import { apiClient } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
+
+interface ReturnRecord {
+  id: number;
+  borrowId: number;
+  userId: number;
+  bookId: number;
+  returnDate: string;
+  condition: string;
+  fineAmount: number;
+  status: string;
+  book: {
+    id: number;
+    title: string;
+    author: string;
+  };
+  user: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  borrow: {
+    borrowDate: string;
+    dueDate: string;
+    returnDate: string | null;
+  };
+}
 
 export default function ReturnManagement() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [returns, setReturns] = useState<ReturnRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const router = useRouter();
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // Mock return data
-  const returns = [
-    { 
-      id: 1, 
-      user: "สมชาย ใจดี", 
-      book: "การโปรแกรม Python", 
-      borrowDate: "2024-09-01", 
-      returnDate: "2024-09-10", 
-      status: "returned",
-      userEmail: "somchai@example.com",
-      condition: "ดีมาก"
-    },
-    { 
-      id: 2, 
-      user: "สุนิสา เก่งเลข", 
-      book: "คณิตศาสตร์ขั้นสูง", 
-      borrowDate: "2024-09-03", 
-      returnDate: "2024-09-12", 
-      status: "returned",
-      userEmail: "sunisaa@example.com",
-      condition: "ดี"
-    },
-    { 
-      id: 3, 
-      user: "ประพันธ์ สร้างสรรค์", 
-      book: "ศิลปะการออกแบบ", 
-      borrowDate: "2024-08-25", 
-      returnDate: "2024-09-10", 
-      status: "late",
-      userEmail: "prapan@example.com",
-      condition: "พอใช้",
-      fine: 50
-    },
-    { 
-      id: 4, 
-      user: "จิราภรณ์ ใจกว้าง", 
-      book: "ภาษาอังกฤษเพื่อการสื่อสาร", 
-      borrowDate: "2024-09-05", 
-      returnDate: "2024-09-18", 
-      status: "pending",
-      userEmail: "jiraporn@example.com",
-      condition: "รอดำเนินการ"
+  // Fetch return data from API
+  useEffect(() => {
+    fetchReturns();
+  }, []);
+
+  const fetchReturns = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await apiClient.getReturns();
+      
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      
+      setReturns(response.data || []);
+    } catch (error: any) {
+      console.error("Error fetching returns:", error);
+      setError(error.message || "Failed to fetch return records");
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  const handleConfirmReturn = async (returnId: number) => {
+    try {
+      // Update return status to completed
+      const response = await apiClient.updateReturn(returnId, { status: 'COMPLETED' });
+      
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      
+      // Refresh the data
+      fetchReturns();
+    } catch (error: any) {
+      console.error("Error confirming return:", error);
+      setError(error.message || "Failed to confirm return");
+    }
+  };
+
+  const handlePayFine = async (returnId: number) => {
+    try {
+      // Mark fine as paid
+      const response = await apiClient.updateReturn(returnId, { status: 'COMPLETED' });
+      
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      
+      // Refresh the data
+      fetchReturns();
+    } catch (error: any) {
+      console.error("Error paying fine:", error);
+      setError(error.message || "Failed to process fine payment");
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('th-TH');
+  };
+
+  const getConditionText = (condition: string) => {
+    switch (condition) {
+      case 'GOOD':
+        return 'ดีมาก';
+      case 'FAIR':
+        return 'ดี';
+      case 'DAMAGED':
+        return 'พอใช้';
+      case 'LOST':
+        return 'สูญหาย';
+      default:
+        return condition;
+    }
+  };
+
+  const getConditionColor = (condition: string) => {
+    switch (condition) {
+      case 'GOOD':
+        return 'bg-green-100 text-green-800';
+      case 'FAIR':
+        return 'bg-blue-100 text-blue-800';
+      case 'DAMAGED':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'LOST':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   const filteredReturns = returns.filter(returnItem =>
-    returnItem.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    returnItem.book.toLowerCase().includes(searchTerm.toLowerCase())
+    returnItem.user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    returnItem.book.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getStatusInfo = (status: string) => {
     switch (status) {
-      case "returned":
+      case "COMPLETED":
         return { text: "คืนแล้ว", color: "bg-green-100 text-green-800", icon: CheckCircle };
-      case "late":
-        return { text: "คืนล่าช้า", color: "bg-orange-100 text-orange-800", icon: AlertCircle };
-      case "pending":
+      case "PENDING":
         return { text: "รอดำเนินการ", color: "bg-blue-100 text-blue-800", icon: Clock };
       default:
         return { text: status, color: "bg-gray-100 text-gray-800", icon: CheckCircle };
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Topbar onMenuClick={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+        <div className="flex">
+          <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+          <main className={`flex-1 p-6 transition-all duration-300 ${
+            isSidebarOpen ? 'lg:pl-64' : 'lg:pl-0'
+          }`}>
+            <div className="w-full max-w-7xl mx-auto px-6">
+              <div className="flex justify-center items-center h-64">
+                <div className="text-center">
+                  <Clock className="w-12 h-12 text-gray-400 mx-auto mb-4 animate-spin" />
+                  <p className="text-gray-600">กำลังโหลดข้อมูล...</p>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Topbar onMenuClick={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+        <div className="flex">
+          <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+          <main className={`flex-1 p-6 transition-all duration-300 ${
+            isSidebarOpen ? 'lg:pl-64' : 'lg:pl-0'
+          }`}>
+            <div className="w-full max-w-7xl mx-auto px-6">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                <p className="text-red-800">{error}</p>
+                <Button
+                  color="primary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={fetchReturns}
+                >
+                  ลองอีกครั้ง
+                </Button>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -147,8 +277,8 @@ export default function ReturnManagement() {
                                   <User className="w-4 h-4 text-blue-600" />
                                 </div>
                                 <div>
-                                  <p className="font-medium">{returnItem.user}</p>
-                                  <p className="text-xs text-gray-500">{returnItem.userEmail}</p>
+                                  <p className="font-medium">{returnItem.user.name}</p>
+                                  <p className="text-xs text-gray-500">{returnItem.user.email}</p>
                                 </div>
                               </div>
                             </td>
@@ -157,30 +287,27 @@ export default function ReturnManagement() {
                                 <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
                                   <Book className="w-4 h-4 text-green-600" />
                                 </div>
-                                <span>{returnItem.book}</span>
+                                <div>
+                                  <span className="font-medium">{returnItem.book.title}</span>
+                                  <p className="text-xs text-gray-500">โดย {returnItem.book.author}</p>
+                                </div>
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center space-x-2">
                                 <Calendar className="w-4 h-4 text-gray-400" />
-                                <span>{returnItem.borrowDate}</span>
+                                <span>{formatDate(returnItem.borrow.borrowDate)}</span>
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center space-x-2">
                                 <Calendar className="w-4 h-4 text-gray-400" />
-                                <span>{returnItem.returnDate}</span>
+                                <span>{formatDate(returnItem.returnDate)}</span>
                               </div>
                             </td>
                             <td className="py-3 px-4">
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                returnItem.condition === 'ดีมาก' 
-                                  ? 'bg-green-100 text-green-800'
-                                  : returnItem.condition === 'ดี'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-yellow-100 text-yellow-800'
-                              }`}>
-                                {returnItem.condition}
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(returnItem.condition)}`}>
+                                {getConditionText(returnItem.condition)}
                               </span>
                             </td>
                             <td className="py-3 px-4">
@@ -189,26 +316,37 @@ export default function ReturnManagement() {
                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusInfo.color}`}>
                                   {statusInfo.text}
                                 </span>
-                                {returnItem.fine && (
+                                {returnItem.fineAmount > 0 && (
                                   <span className="text-xs text-red-600">
-                                    (ค่าปรับ {returnItem.fine} บาท)
+                                    (ค่าปรับ {returnItem.fineAmount} บาท)
                                   </span>
                                 )}
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex space-x-2">
-                                {returnItem.status === 'pending' && (
-                                  <Button size="sm" variant="flat" color="success" startContent={<CheckCircle className="w-4 h-4" />}>
+                                {returnItem.status === 'PENDING' && (
+                                  <Button
+                                    size="sm"
+                                    variant="flat"
+                                    color="success"
+                                    startContent={<CheckCircle className="w-4 h-4" />}
+                                    onClick={() => handleConfirmReturn(returnItem.id)}
+                                  >
                                     ยืนยันคืน
                                   </Button>
                                 )}
-                                {returnItem.status === 'late' && (
-                                  <Button size="sm" variant="flat" color="warning">
+                                {returnItem.fineAmount > 0 && returnItem.status === 'PENDING' && (
+                                  <Button
+                                    size="sm"
+                                    variant="flat"
+                                    color="warning"
+                                    onClick={() => handlePayFine(returnItem.id)}
+                                  >
                                     ชำระค่าปรับ
                                   </Button>
                                 )}
-                                {returnItem.status === 'returned' && (
+                                {returnItem.status === 'COMPLETED' && (
                                   <Button size="sm" variant="light">
                                     ดูรายละเอียด
                                   </Button>

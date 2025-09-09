@@ -2,6 +2,7 @@
 
 import { ReactNode } from 'react';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { HeroUIProvider } from '@heroui/system';
 
 interface ClientLayoutProps {
   children: ReactNode;
@@ -9,8 +10,10 @@ interface ClientLayoutProps {
 
 export default function ClientLayout({ children }: ClientLayoutProps) {
   return (
-    <AuthProvider>
-      {children}
-    </AuthProvider>
+    <HeroUIProvider>
+      <AuthProvider>
+        {children}
+      </AuthProvider>
+    </HeroUIProvider>
   );
 }
